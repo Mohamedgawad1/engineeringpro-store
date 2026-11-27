@@ -226,7 +226,7 @@ footer a{color:var(--accent)}
         <li>Tank Level + Conveyor — حساسات ومستويات</li>
         <li>I/O Monitor + Ladder Logic — PLC و Contactors</li>
       </ul>
-      <a href="products/classic_control_simulator.html" class="btn btn-gold pro-link">افتح المحاكي →</a>
+      <a href="products/classic_control_simulator.html" class="btn btn-gold pro-link trial-link">افتح المحاكي →</a>
     </div>
     <div class="how-box">
       <h3 style="color:var(--accent)">إزاي تستخدم الأدوات؟</h3>
@@ -376,7 +376,7 @@ footer a{color:var(--accent)}
         <li>يعمل offline (HTML واحد)</li>
         <li>رسوم متحركة (motor، tank level)</li>
       </ul>
-      <a href="products/classic_control_simulator.html" class="btn btn-primary pro-link" style="width:100%;text-align:center">عرض / شراء</a>
+      <a href="products/classic_control_simulator.html" class="btn btn-primary pro-link trial-link" style="width:100%;text-align:center">عرض / شراء</a>
     </div>
 
     <div class="product">
@@ -600,21 +600,30 @@ function grabLead(){
   alert('✅ تم! (في الإنتاج: اربط بـ Mailchimp/ConvertKit). بريد: '+e);
 }
 
-/* ===== PayPal subscription ($5/month) + member gate ===== */
+/* ===== PayPal subscription ($5/month) + 7-day free simulator trial ===== */
 const PP_PLAN_ID='P-5W120923YC4158443NL7MXQY';
 const PP_STORE='engineeringpro_pro_member';
+const TRIAL_STORE='engineeringpro_pro_trial';
+const TRIAL_MS=7*24*60*60*1000;
 function readMember(){try{return JSON.parse(localStorage.getItem(PP_STORE)||'null')}catch(e){return null}}
 function saveMember(m){localStorage.setItem(PP_STORE,JSON.stringify(m));applyGate()}
+function readTrial(){try{return JSON.parse(localStorage.getItem(TRIAL_STORE)||'null')}catch(e){return null}}
+function trialDaysLeft(){const t=readTrial();if(!t||!t.ts)return 0;return Math.max(0,Math.ceil((TRIAL_MS-(Date.now()-t.ts))/86400000));}
+function ensureTrial(){try{if(!readTrial())localStorage.setItem(TRIAL_STORE,JSON.stringify({ts:Date.now()}));}catch(e){}}
 function applyGate(){
   const m=readMember();
-  const active=!!(m&&m.id&&/^P-/.test(m.id));
+  const paid=!!(m&&m.id&&/^P-/.test(m.id));
+  const days=trialDaysLeft();
+  const trial=days>0;
   const st=document.getElementById('memberStatus');
   if(st){
-    st.className='member-status '+(active?'active':'none');
-    st.textContent=active?('✅ مشترك ('+m.id+') — وصول كامل للأدوات'):'غير مشترك — أدوات الموقع مقفولة';
+    st.className='member-status '+((paid||trial)?'active':'none');
+    st.textContent=paid?('✅ مشترك ('+m.id+') — وصول كامل للأدوات')
+      :trial?('✅ تجربة مجانية — المحاكي مفتوح (متبقي '+days+' يوم)'):'غير مشترك — أدوات الموقع مقفولة';
   }
   document.querySelectorAll('.pro-link').forEach(function(a){
-    if(active){
+    const open=paid||(trial&&a.classList.contains('trial-link'));
+    if(open){
       if(a.dataset.realHref)a.href=a.dataset.realHref;
       a.classList.remove('locked');
     }else{
@@ -625,6 +634,8 @@ function applyGate(){
   });
   if(window.EngineeringProAds)window.EngineeringProAds.refresh();
 }
+function startTrial(){try{localStorage.setItem(TRIAL_STORE,JSON.stringify({ts:Date.now()}));}catch(e){}applyGate();}
+window.EngineeringProTrial={daysLeft:trialDaysLeft,start:startTrial,reset:startTrial};
 function activateSubscription(){
   const id=(document.getElementById('subIdInput').value||'').trim();
   if(!/^P-/.test(id)){alert('أدخل Subscription ID صحيح يبدأ بـ P-');return;}
@@ -632,7 +643,7 @@ function activateSubscription(){
   alert('✅ تم تفعيل الوصول على هذا الجهاز.');
 }
 function openSubscriptions(){window.open('https://www.paypal.com/mep/dashboard#subscriptions','_blank')}
-document.addEventListener('DOMContentLoaded',applyGate);
+document.addEventListener('DOMContentLoaded',function(){ensureTrial();applyGate();});
 applyGate();
 </script>
 <script src="https://www.paypal.com/sdk/js?client-id=BAAHMhslVb_02VBpBPWnqQY2VWYQhRimjmf4aD4brzZi77CIwLcP3npG9RuzUU1Otd0KDy9g6llF_PoMFU&amp;vault=true&amp;intent=subscription" data-sdk-integration-source="button-factory"></script>
